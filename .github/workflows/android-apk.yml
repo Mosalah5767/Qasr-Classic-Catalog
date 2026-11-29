@@ -24,6 +24,12 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Install approved launcher logo
+        shell: bash
+        run: |
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p "android/app/src/main/res/mipmap-$density"; done
+          base64 --decode android/logo-source.b64 > /tmp/qasr-logo.webp
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp /tmp/qasr-logo.webp "android/app/src/main/res/mipmap-$density/ic_launcher.webp"; done
       - name: Prepare web assets
         run: mkdir -p android/app/src/main/assets && cp index.html android/app/src/main/assets/index.html
       - name: Build debug APK
