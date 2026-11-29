@@ -30,6 +30,8 @@ jobs:
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p "android/app/src/main/res/mipmap-$density"; done
           base64 --decode android/logo-source.b64 > /tmp/qasr-logo.webp
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp /tmp/qasr-logo.webp "android/app/src/main/res/mipmap-$density/ic_launcher.webp"; done
+          mkdir -p android/app/src/main/assets
+          cp /tmp/qasr-logo.webp android/app/src/main/assets/qasr-logo.webp
       - name: Prepare web assets
         run: mkdir -p android/app/src/main/assets && cp index.html android/app/src/main/assets/index.html
       - name: Build debug APK
