@@ -13,6 +13,8 @@ import androidx.core.content.FileProvider;
 import java.io.*;
 import java.util.*;
 import android.util.Base64;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 
 public class MainActivity extends Activity {
     WebView web;
@@ -124,16 +126,35 @@ public class MainActivity extends Activity {
     }
 
     String readImage(Uri u)throws Exception {
-        String mime=getContentResolver().getType(u);
-        if(mime==null)mime="image/jpeg";
-        InputStream in=getContentResolver().openInputStream(u);
-        ByteArrayOutputStream out=new ByteArrayOutputStream();
-        byte[] b=new byte[8192]; int n;
-        while((n=in.read(b))>0)out.write(b,0,n);
-        in.close();
-        String s=Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);
-        savePrivate(s);
-        return "data:"+mime+";base64,"+s;
+        byte[] original;
+        try(InputStream in=getContentResolver().openInputStream(u);
+            ByteArrayOutputStream out=new ByteArrayOutputStream()) {
+            if(in==null)throw new IOException("تعذر فتح الصورة");
+            byte[] buffer=new byte[8192]; int count;
+            while((count=in.read(buffer))>0)out.write(buffer,0,count);
+            original=out.toByteArray();
+        }
+        BitmapFactory.Options bounds=new BitmapFactory.Options();
+        bounds.inJustDecodeBounds=true;
+        BitmapFactory.decodeByteArray(original,0,original.length,bounds);
+        int sample=1;
+        while(Math.max(bounds.outWidth/sample,bounds.outHeight/sample)>1600)sample*=2;
+        BitmapFactory.Options opts=new BitmapFactory.Options();
+        opts.inSampleSize=sample;
+        Bitmap bitmap=BitmapFactory.decodeByteArray(original,0,original.length,opts);
+        if(bitmap==null)throw new IOException("صيغة الصورة غير مدعومة");
+        int max=Math.max(bitmap.getWidth(),bitmap.getHeight());
+        if(max>1600) {
+            float scale=1600f/max;
+            Bitmap scaled=Bitmap.createScaledBitmap(bitmap,Math.round(bitmap.getWidth()*scale),Math.round(bitmap.getHeight()*scale),true);
+            if(scaled!=bitmap)bitmap.recycle();
+            bitmap=scaled;
+        }
+        ByteArrayOutputStream compressed=new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.JPEG,82,compressed);
+        bitmap.recycle();
+        String encoded=Base64.encodeToString(compressed.toByteArray(),Base64.NO_WRAP);
+        return "data:image/jpeg;base64,"+encoded;
     }
 
     void savePrivate(String s)throws Exception {
