@@ -158,8 +158,8 @@ public class MainActivity extends Activity {
             } else if(req==SPEECH && data!=null) {
                 ArrayList<String> r=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
                 if(r!=null&&!r.isEmpty()) {
-                    String v=r.get(0).replace("\\","\\\\").replace("'","\\'");
-                    web.evaluateJavascript("window.onNativeVoiceResult&&window.onNativeVoiceResult('"+v+"')",null);
+                    String v=org.json.JSONObject.quote(r.get(0));
+                    web.evaluateJavascript("window.onNativeVoiceResult&&window.onNativeVoiceResult("+v+")",null);
                 }
             }
         } catch(Exception e) {
