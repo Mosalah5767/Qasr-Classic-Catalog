@@ -78,6 +78,27 @@ public class MainActivity extends Activity {
                 catch(Exception e) { pendingExport=null; Toast.makeText(MainActivity.this,"تعذر فتح نافذة حفظ النسخة الاحتياطية",Toast.LENGTH_LONG).show(); }
             });
         }
+        @JavascriptInterface public void shareProduct(String message,String imageData) {
+            runOnUiThread(()->{
+                try {
+                    Intent share=new Intent(Intent.ACTION_SEND);
+                    share.putExtra(Intent.EXTRA_TEXT,message);
+                    if(imageData!=null && imageData.startsWith("data:image/") && imageData.contains(",")) {
+                        String encoded=imageData.substring(imageData.indexOf(",")+1);
+                        byte[] bytes=Base64.decode(encoded,Base64.DEFAULT);
+                        File image=new File(getCacheDir(),"qasr_share_product.jpg");
+                        try(FileOutputStream out=new FileOutputStream(image)){out.write(bytes);out.flush();}
+                        Uri uri=FileProvider.getUriForFile(MainActivity.this,"com.qasrclassic.catalog.fileprovider",image);
+                        share.setType("image/jpeg");
+                        share.putExtra(Intent.EXTRA_STREAM,uri);
+                        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } else share.setType("text/plain");
+                    startActivity(Intent.createChooser(share,"مشاركة المنتج"));
+                } catch(Exception e) {
+                    Toast.makeText(MainActivity.this,"تعذرت مشاركة المنتج",Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
         @JavascriptInterface public void startVoiceSearch() {
             runOnUiThread(()->new AlertDialog.Builder(MainActivity.this)
                 .setTitle("لغة البحث الصوتي")
