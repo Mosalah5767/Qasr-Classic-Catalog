@@ -18,10 +18,11 @@ import android.graphics.BitmapFactory;
 
 public class MainActivity extends Activity {
     WebView web;
-    static final int PICK=10, CAMERA=11, SPEECH=12;
+    static final int PICK=10, CAMERA=11, SPEECH=12, EXPORT=13;
     File privateDir, cameraFile;
     Uri cameraUri;
     String voiceLocale="ar-SA";
+    String pendingExport;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -53,6 +54,17 @@ public class MainActivity extends Activity {
                     return;
                 }
                 launchCamera();
+            });
+        }
+        @JavascriptInterface public void exportCatalog(String json) {
+            runOnUiThread(()->{
+                pendingExport=json;
+                Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE,"qasr-classic-catalog.json");
+                try { startActivityForResult(i,EXPORT); }
+                catch(Exception e) { pendingExport=null; Toast.makeText(MainActivity.this,"تعذر فتح نافذة حفظ النسخة الاحتياطية",Toast.LENGTH_LONG).show(); }
             });
         }
         @JavascriptInterface public void startVoiceSearch() {
@@ -98,6 +110,17 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int req,int res,Intent data) {
         super.onActivityResult(req,res,data);
+        if(req==EXPORT) {
+            if(res==RESULT_OK && data!=null && data.getData()!=null && pendingExport!=null) {
+                try(OutputStream out=getContentResolver().openOutputStream(data.getData())) {
+                    if(out==null) throw new IOException("تعذر فتح الملف");
+                    out.write(pendingExport.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    Toast.makeText(this,"تم تصدير الكتالوج بنجاح",Toast.LENGTH_LONG).show();
+                } catch(Exception e) { Toast.makeText(this,"فشل حفظ النسخة الاحتياطية",Toast.LENGTH_LONG).show(); }
+            }
+            pendingExport=null;
+            return;
+        }
         if(res!=RESULT_OK) return;
         try {
             ArrayList<String> encoded=new ArrayList<>();
