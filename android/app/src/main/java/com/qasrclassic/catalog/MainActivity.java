@@ -18,11 +18,12 @@ import android.graphics.BitmapFactory;
 
 public class MainActivity extends Activity {
     WebView web;
-    static final int PICK=10, CAMERA=11, SPEECH=12, EXPORT=13;
+    static final int PICK=10, CAMERA=11, SPEECH=12, EXPORT=13, IMPORT=14;
     File privateDir, cameraFile;
     Uri cameraUri;
     String voiceLocale="ar-SA";
     String pendingExport;
+    ValueCallback<Uri[]> pendingFileChooser;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -32,7 +33,17 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.addJavascriptInterface(new Bridge(),"AndroidBridge");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if(pendingFileChooser!=null) pendingFileChooser.onReceiveValue(null);
+                pendingFileChooser=callback;
+                Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                try { startActivityForResult(i,IMPORT); return true; }
+                catch(Exception e) { pendingFileChooser=null; callback.onReceiveValue(null); Toast.makeText(MainActivity.this,"تعذر فتح ملف النسخة الاحتياطية",Toast.LENGTH_LONG).show(); return false; }
+            }
+        });
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
     }
@@ -110,6 +121,14 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int req,int res,Intent data) {
         super.onActivityResult(req,res,data);
+        if(req==IMPORT) {
+            if(pendingFileChooser!=null) {
+                Uri[] result=(res==RESULT_OK && data!=null && data.getData()!=null)?new Uri[]{data.getData()}:null;
+                pendingFileChooser.onReceiveValue(result);
+                pendingFileChooser=null;
+            }
+            return;
+        }
         if(req==EXPORT) {
             if(res==RESULT_OK && data!=null && data.getData()!=null && pendingExport!=null) {
                 try(OutputStream out=getContentResolver().openOutputStream(data.getData())) {
