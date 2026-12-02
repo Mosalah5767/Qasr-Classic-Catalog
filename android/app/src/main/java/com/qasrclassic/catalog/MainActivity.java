@@ -245,6 +245,16 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if(web.canGoBack())web.goBack(); else super.onBackPressed();
+        if(web != null && web.canGoBack()) {
+            web.goBack();
+            return;
+        }
+        new AlertDialog.Builder(this)
+            .setTitle("تأكيد الخروج")
+            .setMessage("هل تريد الخروج من تطبيق قصر الكلاسيك؟")
+            .setPositiveButton("نعم، خروج", (dialog, which) -> finish())
+            .setNegativeButton("إلغاء", (dialog, which) -> dialog.dismiss())
+            .setCancelable(true)
+            .show();
     }
 }
